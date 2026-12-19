@@ -27,12 +27,84 @@ export function createCrowdMotion(random, modelCount, compact) {
       }
       used[model]++;
       const style = Math.floor(random() * 5);
-      const orientation = Math.atan2(-x * .46, -16 - z) + (random() - .5) * (z > 25 ? 2.5 : .69);
-      people.push({ x, z, homeX: x, homeZ: z, vx: 0, vz: 0, turn: orientation, orientation, model, style,
+      const orientation = Math.atan2(-x * .46, -16 - z) + (random() - .5) * (z > 25 ? 2.4 : .66);
+      people.push({
+        x, z, homeX: x, homeZ: z, vx: 0, vz: 0, turn: orientation, orientation, model, style,
         size: .91 + random() * .17, width: .9 + random() * .19, offset: random(), phase: random() * angle,
         shade: .67 + random() * .32, radius: .24 + random() * .045, mass: .73 + random() * .62,
-        energy: .38 + random() * .6, partner: random() > .87, bounce: 0, bounceSpeed: 0 });
+        energy: .35 + random() * .52, partner: random() > .87,
+        coupleId: -1, coupleSide: 0, couplePhase: 0,
+        bounce: 0, bounceSpeed: 0,
+      });
     }
+  }
+
+  // Pair ~10 tasteful couples in the visible foreground & mid-crowd standing cleanly side-by-side
+  const coupleSpots = [
+    [-2.5, 8.2], [2.5, 8.0], [-4.0, 5.0], [3.9, 5.3],
+    [-2.1, 2.2], [2.2, 2.0], [-5.6, 7.2], [5.4, 7.0],
+    [-6.6, 3.0], [6.4, 3.2], [-3.2, -1.6], [3.1, -1.8],
+  ];
+  const coupleLimit = compact ? 7 : coupleSpots.length;
+  for (let c = 0; c < coupleLimit; c++) {
+    const [cx, cz] = coupleSpots[c];
+    // Find nearest unpaired person to anchor the couple naturally
+    let best = null;
+    let bestDist = Infinity;
+    for (const p of people) {
+      if (p.coupleId >= 0) continue;
+      const d = Math.hypot(p.x - cx, p.z - cz);
+      if (d < bestDist && d < 2.2) { bestDist = d; best = p; }
+    }
+    if (!best) continue;
+    const baseAngle = Math.atan2(-cx * .46, -16 - cz);
+    const sharedPhase = random() * angle;
+    const gap = 0.24; // ~0.48m shoulder-to-shoulder side-by-side embrace (zero torso clipping)
+    const rightX = Math.cos(baseAngle);
+    const rightZ = -Math.sin(baseAngle);
+
+    // Gently clear nearby unpaired strangers directly behind/on top of the couple slot
+    for (let i = people.length - 1; i >= 0; i--) {
+      const other = people[i];
+      if (other === best || other.coupleId >= 0) continue;
+      if (Math.hypot(other.x - cx, other.z - cz) < 0.78) people.splice(i, 1);
+    }
+
+    best.homeX = cx - rightX * gap;
+    best.homeZ = cz - rightZ * gap;
+    best.x = best.homeX;
+    best.z = best.homeZ;
+    best.orientation = baseAngle + 0.26;
+    best.turn = best.orientation;
+    best.coupleId = c;
+    best.coupleSide = -1;
+    best.couplePhase = sharedPhase;
+    best.partner = true;
+    best.energy = 0.40;
+
+    let partnerModel = (best.model + 5 + Math.floor(random() * 11)) % modelCount;
+    if (partnerModel === best.model) partnerModel = (best.model + 1) % modelCount;
+    const px = cx + rightX * gap;
+    const pz = cz + rightZ * gap;
+    people.push({
+      x: px, z: pz, homeX: px, homeZ: pz, vx: 0, vz: 0,
+      turn: baseAngle - 0.26, orientation: baseAngle - 0.26,
+      model: partnerModel, style: 0,
+      size: Math.max(.88, best.size - 0.04 - random() * 0.04),
+      width: .90 + random() * .14,
+      offset: best.offset,
+      phase: sharedPhase,
+      shade: .68 + random() * .30,
+      radius: .23,
+      mass: .85,
+      energy: 0.40,
+      partner: true,
+      coupleId: c,
+      coupleSide: 1,
+      couplePhase: sharedPhase,
+      bounce: 0,
+      bounceSpeed: 0,
+    });
   }
 
   function key(col, row) { return col + row * 256; }
@@ -49,15 +121,17 @@ export function createCrowdMotion(random, modelCount, compact) {
   }
 
   function separate(a, b) {
+    // Allow couple partners to stand close (~0.36m) in a cozy embrace instead of pushing apart
+    const sameCouple = a.coupleId >= 0 && a.coupleId === b.coupleId;
     const dx = a.x - b.x;
     const dz = a.z - b.z;
-    const overlap = a.radius + b.radius;
+    const overlap = sameCouple ? 0.36 : a.radius + b.radius;
     const squared = dx * dx + dz * dz;
     if (squared >= overlap * overlap || squared < .00001) return;
     const distance = Math.sqrt(squared);
     const nx = dx / distance;
     const nz = dz / distance;
-    const correction = (overlap - distance) * .72;
+    const correction = (overlap - distance) * (sameCouple ? .35 : .72);
     const aShare = (b.mass || 100) / (a.mass + (b.mass || 100));
     a.x += nx * correction * aShare;
     a.z += nz * correction * aShare;
@@ -77,19 +151,41 @@ export function createCrowdMotion(random, modelCount, compact) {
 
   function simulate(player, rhythm, motion) {
     time += step;
-    const playerCollider = { x: player.x, z: player.z, radius: .24 };
+    const playerCollider = { x: player.x, z: player.z, radius: .24, coupleId: -2 };
     for (const person of people) {
-      const beat = time * (1.4 + person.offset * .9) + person.phase;
-      const danceTravel = motion ? .17 * person.energy : 0;
-      const targetX = person.homeX + Math.sin(beat * .83) * danceTravel;
-      const targetZ = person.homeZ + Math.cos(beat * .63) * danceTravel * .63;
-      person.vx += ((targetX - person.x) * 11 - person.vx * 5.8) * step;
-      person.vz += ((targetZ - person.z) * 11 - person.vz * 5.8) * step;
+      if (person.coupleId >= 0) {
+        // Gentle synchronized couple sway (romantic figure-8 hug)
+        const swayBeat = time * 0.92 + person.couplePhase;
+        const amp = motion ? 0.085 : 0;
+        const targetX = person.homeX + Math.sin(swayBeat) * amp;
+        const targetZ = person.homeZ + Math.sin(swayBeat * 0.5) * amp * 0.45;
+        person.vx += ((targetX - person.x) * 8 - person.vx * 5.2) * step;
+        person.vz += ((targetZ - person.z) * 8 - person.vz * 5.2) * step;
+        person.x += person.vx * step;
+        person.z += person.vz * step;
+        const glance = Math.sin(time * 0.42 + person.couplePhase) * 0.16 * -person.coupleSide;
+        person.turn += ((person.orientation + glance) - person.turn) * .06;
+        // Couples don't frantically jump — keep the embrace graceful
+        if (person.bounce > 0 || person.bounceSpeed > 0) {
+          person.bounce = Math.max(0, person.bounce + person.bounceSpeed * step);
+          person.bounceSpeed = person.bounce > 0 ? person.bounceSpeed - 9.81 * step : 0;
+        }
+        continue;
+      }
+      // Natural relaxed crowd sway matching v1-saved feel
+      const beat = time * (0.95 + person.offset * .55) + person.phase;
+      const danceTravel = motion ? .14 * person.energy : 0;
+      const targetX = person.homeX + Math.sin(beat * .78) * danceTravel;
+      const targetZ = person.homeZ + Math.cos(beat * .58) * danceTravel * .58;
+      person.vx += ((targetX - person.x) * 9 - person.vx * 5.8) * step;
+      person.vz += ((targetZ - person.z) * 9 - person.vz * 5.8) * step;
       person.x += person.vx * step;
       person.z += person.vz * step;
-      const glance = person.partner ? Math.sin(time * .48 + person.phase) * .64 : Math.sin(beat * .57) * .19;
-      person.turn += ((person.orientation + glance) - person.turn) * .09;
-      if (rhythm.jump && motion && person.bounce <= .001 && person.bounceSpeed === 0) person.bounceSpeed = 1.75 + .21 * person.energy;
+      const glance = person.partner ? Math.sin(time * .42 + person.phase) * .52 : Math.sin(beat * .48) * .17;
+      person.turn += ((person.orientation + glance) - person.turn) * .08;
+      if (rhythm.jump && motion && person.bounce <= .001 && person.bounceSpeed === 0 && person.energy > .52) {
+        person.bounceSpeed = 1.45 + .22 * person.energy;
+      }
       if (person.bounce > 0 || person.bounceSpeed > 0) {
         person.bounce = Math.max(0, person.bounce + person.bounceSpeed * step);
         person.bounceSpeed = person.bounce > 0 ? person.bounceSpeed - 9.81 * step : 0;

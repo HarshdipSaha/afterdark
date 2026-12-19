@@ -15,23 +15,24 @@
           <button class="icon-button fullscreen" type="button" aria-label="Fullscreen" title="Fullscreen"><i data-lucide="maximize"></i></button>
         </header>
         <div class="entrance">
-          <p class="date">19 DEC 2026 <span>·</span> GURUGRAM</p>
+          <p class="date">19 DEC 2026 <span>·</span> GURUGRAM <span>·</span> FRONT ROW FOR TWO</p>
           <h1 id="show-title">THE<br />CHAINSMOKERS</h1>
           <button class="enter" type="button">Enter <i data-lucide="arrow-up-right"></i></button>
         </div>
         <details class="credits">
           <summary>Credits</summary>
-          <p>Stage footage <a href="https://www.youtube.com/watch?v=A5ERobJaS_0" target="_blank" rel="noopener noreferrer">Ultra Melbourne 2026</a> · <a href="https://www.youtube.com/watch?v=3AQ_Srbe1lQ" target="_blank" rel="noopener noreferrer">EDC Las Vegas 2026</a></p>
+          <p>Stage footage from The Chainsmokers at Ultra Melbourne 2026</p>
           <p>Crowd recordings <a href="https://freesound.org/people/fxcv/sounds/645337/" target="_blank" rel="noopener noreferrer">fxcv</a> and <a href="https://freesound.org/people/LudwigMueller/sounds/459161/" target="_blank" rel="noopener noreferrer">LudwigMueller</a></p>
           <p>Stage portraits by The Come Up Show, cropped and colour graded. <a href="https://commons.wikimedia.org/wiki/File:The_Chainsmokers_@_Veld_2016.jpg" target="_blank" rel="noopener noreferrer">Drew</a> · <a href="https://commons.wikimedia.org/wiki/File:The_Chainsmokers_VELD_2016_(2).jpg" target="_blank" rel="noopener noreferrer">Alex</a> · <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener noreferrer">CC BY 2.0</a></p>
         </details>
       </section>
       <section class="venue" aria-label="Concert grounds" hidden>
-        <div class="world" tabindex="-1" role="region" aria-label="Concert grounds. Arrow keys or WASD to walk. Drag or press Q and E to turn. Space to cheer.">
+        <div class="world" tabindex="-1" role="region" aria-label="Concert grounds. Arrow keys or WASD to walk. Drag or press Q and E to turn. Space to cheer. P for crackers. C for confetti. F for disco lights.">
           <div class="screen-frame"><div class="screen-video"></div></div>
         </div>
         <div class="venue-top">
           <button class="icon-button leave" type="button" aria-label="Leave concert" title="Leave concert"><i data-lucide="arrow-left"></i></button>
+          <div class="moments" role="group" aria-label="Set moments"></div>
           <div class="venue-actions">
             <button class="icon-button mute" type="button" aria-label="Mute" title="Mute"><i class="sound-on" data-lucide="volume-2"></i><i class="sound-off" data-lucide="volume-x" hidden></i></button>
             <button class="icon-button fullscreen" type="button" aria-label="Fullscreen" title="Fullscreen"><i data-lucide="maximize"></i></button>
@@ -44,13 +45,17 @@
           <button type="button" data-move="ArrowRight" aria-label="Step right"><i data-lucide="chevron-right"></i></button>
         </div>
         <div class="venue-bottom">
-          <div class="key-hint" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> Walk <span></span><i data-lucide="mouse"></i> Drag to look <kbd>Q</kbd><kbd>E</kbd></div>
-          <button class="cheer" type="button" aria-label="Cheer" title="Cheer (Space)"><i data-lucide="hand"></i> Cheer</button>
+          <div class="key-hint" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> Walk <span></span><i data-lucide="mouse"></i> Look <kbd>Q</kbd><kbd>E</kbd> <span></span><kbd>P</kbd> Crackers <kbd>C</kbd> Confetti <kbd>F</kbd> Lights</div>
+          <div class="stage-actions">
+            <button class="action-pill pyro" type="button" aria-label="Launch crackers and sparks" title="Crackers & Sparks (P)"><i data-lucide="sparkles"></i><span>Crackers</span></button>
+            <button class="action-pill confetti" type="button" aria-label="Launch confetti" title="Confetti & CO2 (C)"><i data-lucide="party-popper"></i><span>Confetti</span></button>
+            <button class="action-pill torches" type="button" aria-pressed="false" aria-label="Disco lights" title="Disco Lights (F)"><i data-lucide="disc-3"></i><span>Lights</span></button>
+            <button class="cheer" type="button" aria-label="Cheer" title="Cheer (Space)"><i data-lucide="hand"></i> Cheer</button>
+          </div>
         </div>
         <div class="show-status" role="status" hidden>
           <span class="status-message"></span>
           <button class="resume" type="button" hidden>Play show</button>
-          <a class="external" href="https://www.youtube.com/watch?v=A5ERobJaS_0" target="_blank" rel="noopener noreferrer" hidden>Open recording <i data-lucide="arrow-up-right"></i></a>
         </div>
       </section>
     </main>

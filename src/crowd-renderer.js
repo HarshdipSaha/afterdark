@@ -31,6 +31,9 @@ function bakePoses(gltf, skinnedMeshes) {
   const instance = new THREE.Matrix4();
   const bone = new THREE.Matrix4();
   const footVertices = [];
+  const wrists = skeleton.bones.filter(joint => /^(Left|Right)Hand$/.test(joint.name));
+  let raisedFrame = 0;
+  let highestHands = -Infinity;
   for (const part of skinnedMeshes) {
     const positions = part.geometry.attributes.position;
     for (let i = 0; i < positions.count; i += 2) {
@@ -46,6 +49,10 @@ function bakePoses(gltf, skinnedMeshes) {
       mixer.setTime(frame * clip.duration / count);
       gltf.scene.updateMatrixWorld(true);
       skeleton.update();
+      if (clipIndex === 4 && wrists.length === 2) {
+        const height = Math.min(...wrists.map(wrist => wrist.matrixWorld.elements[13]));
+        if (height > highestHands) { highestHands = height; raisedFrame = frame / count; }
+      }
       let floor = Infinity;
       for (const [part, index] of footVertices) {
         vertex.fromBufferAttribute(part.geometry.attributes.position, index);
@@ -65,7 +72,7 @@ function bakePoses(gltf, skinnedMeshes) {
   mixer.uncacheRoot(gltf.scene);
   const texture = new THREE.DataTexture(data, width, rows, THREE.RGBAFormat, THREE.FloatType);
   texture.needsUpdate = true;
-  return { texture, ranges };
+  return { texture, ranges, raisedFrame };
 }
 
 export function prepareCrowdModels() {
@@ -172,6 +179,7 @@ export function mountCrowdMeshes(scene, models, people, shadowMap) {
   const frustum = new THREE.Frustum();
   const pv = new THREE.Matrix4();
   const sphere = new THREE.Sphere(new THREE.Vector3(), 1.25);
+
   const shadows = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({
     color: 0x020208, map: shadowMap, transparent: true, opacity: .66, depthWrite: false,
   }), people.length);
@@ -199,30 +207,41 @@ export function mountCrowdMeshes(scene, models, people, shadowMap) {
       scene.add(instances);
       return instances;
     });
-    return { members, parts, framesA, framesB, outfit, ranges: model.ranges, stature: model.stature };
+    return { members, parts, framesA, framesB, outfit, ranges: model.ranges, stature: model.stature, raisedFrame: model.raisedFrame };
   });
 
-  return (camera, time, rhythm, motion, cheer) => {
+  return (camera, time, rhythm, motion, cheer, handsUp) => {
     pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     frustum.setFromProjectionMatrix(pv);
-    const accent = accents[rhythm.move] ?? 4;
+    const accent = accents[rhythm.move] ?? 1;
     let visibleShadows = 0;
-    for (const { members, parts, framesA, framesB, outfit, ranges, stature } of groups) {
+    for (const { members, parts, framesA, framesB, outfit, ranges, stature, raisedFrame } of groups) {
       let count = 0;
       for (const person of members) {
         sphere.center.set(person.x, .88, person.z);
         if (!frustum.intersectsSphere(sphere)) continue;
-        const personalClock = time * (.93 + person.offset * .28) + person.offset * 11;
-        const mood = Math.floor(personalClock / (11 + person.offset * 12));
+        const isCouple = person.coupleId >= 0;
+        const personalClock = isCouple
+          ? time * .56 + person.couplePhase
+          : time * (.58 + person.offset * .18) + person.offset * 11;
         const speed = Math.hypot(person.vx, person.vz);
-        const style = styles[(person.style + mood % 3) % styles.length];
-        const gait = speed > .46 ? 6 : rhythm.energy > .30 ? style : 0;
-        const move = cheer > .16 && person.energy > .69 ? 4 : accent;
-        const mix = motion ? (rhythm.cue ? rhythm.cueAmount : cheer > .16 && person.energy > .69 ? cheer * .74 : 0) : 0;
-        const solo = motion ? personalClock / ranges[gait].duration * (.65 + rhythm.energy * .67) : person.offset;
-        const shared = rhythm.beats / (move === 5 ? 4 : 2);
+        const style = isCouple ? 1 : styles[person.style % styles.length];
+        const gait = speed > .46 ? 6 : rhythm.energy > .26 ? style : 0;
+        const move = isCouple ? 1 : (cheer > .18 && person.energy > .66 ? 4 : accent);
+        const mix = motion
+          ? (isCouple
+            ? (rhythm.move === 'wave' ? 0.25 : 0.08)
+            : (rhythm.cue ? rhythm.cueAmount * .72 : cheer > .18 && person.energy > .66 ? cheer * .65 : 0))
+          : 0;
+        const cycle = gait === 6 ? ranges[gait].duration : Math.max(2.8, ranges[gait].duration);
+        const solo = motion
+          ? personalClock / cycle
+          : person.offset;
+        const shared = rhythm.beats / (move === 5 ? 8 : 5);
         setFrames(framesA, count, ranges[gait], solo);
-        setFrames(framesB, count, ranges[move], shared, mix);
+        if (handsUp > .01) setFrames(framesB, count, ranges[4], raisedFrame, handsUp * .96);
+        else setFrames(framesB, count, ranges[move], shared, mix);
+
         transform.position.set(person.x, person.bounce, person.z);
         transform.rotation.set(0, person.turn, 0);
         transform.scale.set(person.size * person.width, person.size * stature, person.size);
@@ -235,6 +254,7 @@ export function mountCrowdMeshes(scene, models, people, shadowMap) {
           part.setColorAt(count, shade);
         }
         count++;
+
         transform.position.set(person.x, .012, person.z);
         transform.rotation.set(-Math.PI / 2, 0, 0);
         transform.scale.set(.85 * person.width, .84, 1);

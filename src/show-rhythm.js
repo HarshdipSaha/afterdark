@@ -1,26 +1,38 @@
-// Arrangement markers for A5ERobJaS_0, fitted to the published set tracklist.
-// Tempi are estimates for the live mix. Native media can supply its actual beat onsets.
+// Arrangement markers for A5ERobJaS_0 fitted to actual song tempos.
+// Slower songs (Closer 95 BPM, Paris 100 BPM, SJLT 103 BPM, DLMD 80 half-time) sway naturally.
 const sections = [
-  [0, 92, 'wave', .43], [230, 126, 'clap', .8], [350, 128, 'bounce', .93],
-  [390, 126, 'groove', .84], [535, 127, 'bounce', .89], [665, 128, 'clap', .87],
-  [754, 128, 'jump', .97], [1055, 122, 'wave', .76], [1152, 126, 'clap', .87],
-  [1249, 124, 'wave', .73], [1312, 126, 'jump', .94], [1365, 128, 'bounce', .88],
-  [1375, 124, 'clap', .82], [1407, 128, 'bounce', .86], [1432, 126, 'wave', .72],
-  [1473, 128, 'jump', .91], [1680, 128, 'clap', .88], [1770, 127, 'groove', .82],
-  [1903, 128, 'jump', .92], [2118, 118, 'wave', .68], [2449, 126, 'clap', .85],
-  [2720, 128, 'jump', .97], [3000, 120, 'wave', .75], [3281, 126, 'groove', .87],
-  [3506, 126, 'clap', .83], [3889, 130, 'bounce', .94], [3996, 140, 'jump', 1],
-  [4043, 132, 'bounce', .91], [4109, 140, 'jump', 1], [4136, 128, 'clap', .87],
-  [4243, 103, 'wave', .72],
+  [0, 92, 'wave', .38], [128, 98, 'groove', .62], [197, 116, 'groove', .72],
+  [230, 124, 'clap', .76], [350, 126, 'bounce', .88], [390, 124, 'groove', .80],
+  [535, 126, 'bounce', .85], [665, 126, 'clap', .84],
+  // Don't Let Me Down (half-time 80 verse -> ~96 chorus bounce)
+  [754, 80, 'wave', .66], [791, 96, 'bounce', .88], [821, 96, 'jump', .92],
+  [834, 80, 'wave', .64], [845, 96, 'bounce', .86], [880, 116, 'groove', .78],
+  [1055, 110, 'wave', .66], [1152, 120, 'clap', .80], [1249, 108, 'wave', .66],
+  [1312, 122, 'bounce', .88], [1365, 95, 'wave', .70], [1375, 95, 'clap', .78],
+  [1407, 122, 'bounce', .82], [1432, 114, 'wave', .66], [1473, 124, 'bounce', .85],
+  [1680, 124, 'clap', .82], [1770, 122, 'groove', .78], [1903, 124, 'bounce', .86],
+  // Paris (~100 BPM)
+  [2118, 100, 'wave', .58], [2155, 100, 'groove', .76], [2184, 100, 'wave', .60],
+  [2243, 100, 'groove', .80], [2280, 120, 'groove', .76],
+  [2449, 122, 'clap', .80], [2720, 124, 'bounce', .90],
+  // Closer (~95 BPM)
+  [3000, 95, 'wave', .60], [3072, 95, 'groove', .82], [3115, 95, 'wave', .64],
+  [3196, 95, 'bounce', .86], [3234, 95, 'wave', .60], [3281, 122, 'groove', .82],
+  [3506, 122, 'clap', .78], [3889, 126, 'bounce', .88], [3996, 130, 'jump', .92],
+  [4043, 126, 'bounce', .86], [4109, 130, 'jump', .92], [4136, 122, 'clap', .82],
+  // Something Just Like This (103 BPM)
+  [4243, 103, 'wave', .62], [4304, 103, 'groove', .82], [4344, 103, 'wave', .64],
+  [4377, 103, 'bounce', .86], [4435, 103, 'wave', .76], [4478, 103, 'groove', .80],
 ];
+
 const edcSections = [
-  [0, 95, 'wave', .39], [13, 128, 'jump', .89], [481, 128, 'clap', .9],
-  [561, 126, 'clap', .84], [570, 128, 'bounce', .9], [882, 122, 'wave', .71],
-  [974, 122, 'clap', .82], [1114, 126, 'groove', .78], [1185, 128, 'clap', .9],
-  [1600, 128, 'bounce', .94], [1735, 122, 'wave', .8], [1987, 128, 'jump', .96],
-  [2124, 124, 'wave', .76], [2479, 130, 'jump', .97], [2569, 120, 'clap', .83],
-  [2807, 127, 'bounce', .93], [3042, 124, 'groove', .77], [3123, 132, 'jump', .93],
-  [3476, 124, 'wave', .69], [3608, 103, 'wave', .79],
+  [0, 92, 'wave', .38], [13, 124, 'bounce', .85], [481, 124, 'clap', .84],
+  [561, 122, 'clap', .80], [570, 124, 'bounce', .85], [882, 102, 'wave', .64],
+  [974, 118, 'clap', .78], [1114, 122, 'groove', .74], [1185, 124, 'clap', .84],
+  [1600, 124, 'bounce', .88], [1735, 100, 'wave', .72], [1987, 124, 'bounce', .88],
+  [2124, 100, 'wave', .68], [2479, 126, 'bounce', .90], [2569, 116, 'clap', .78],
+  [2807, 124, 'bounce', .86], [3042, 100, 'groove', .72], [3123, 126, 'bounce', .86],
+  [3476, 100, 'wave', .64], [3608, 103, 'wave', .72],
 ];
 
 export function timedRhythm(time, playing, alternateSet = false) {
@@ -33,61 +45,88 @@ export function timedRhythm(time, playing, alternateSet = false) {
   const phrase = beats % 32;
   const hold = move === 'wave' ? 8 : 4;
   const cue = (index > 0 || beats > 32) && phrase < hold;
-  return { beats, phase, move, energy: playing ? energy : .19, cue: playing && cue,
-    cueAmount: .94 * Math.max(0, Math.min(1, phrase * 7 + .23, (hold - phrase) * 1.6)),
-    jump: playing && cue && move === 'jump' && phrase < .14 };
+  return {
+    beats,
+    phase,
+    move,
+    energy: playing ? energy : .18,
+    cue: playing && cue,
+    cueAmount: .76 * Math.max(0, Math.min(1, phrase * 5 + .2, (hold - phrase) * 1.4)),
+    jump: playing && cue && move === 'jump' && phrase < .14,
+  };
 }
 
 export function createAudioRhythm(analyser, sampleRate) {
   const bins = new Uint8Array(analyser.frequencyBinCount);
-  const bassStart = Math.max(1, Math.floor(35 * analyser.fftSize / sampleRate));
-  const bassEnd = Math.max(bassStart + 2, Math.ceil(160 * analyser.fftSize / sampleRate));
+  const bassStart = Math.max(1, Math.floor(40 * analyser.fftSize / sampleRate));
+  const bassEnd = Math.max(bassStart + 2, Math.ceil(140 * analyser.fftSize / sampleRate));
   const intervals = [];
-  let floor = .1;
+  let floor = .12;
   let previous = 0;
-  let interval = .48;
+  let interval = .58; // relaxed default ~103 BPM
   let lastBeat = -1;
   let lastSample = -1;
   let beatCount = 0;
   let energy = .28;
-  let move = 'clap';
-  return (time, playing) => {
-    if (time < lastSample -.1 || time - lastSample > 1.5) {
+  return (time, playing, alternateSet = false) => {
+    const song = timedRhythm(time, playing, alternateSet);
+    if (time < lastSample - .1 || time - lastSample > 1.5) {
       intervals.length = 0;
       lastBeat = -1;
       beatCount = 0;
       previous = 0;
+      energy = song.energy;
     }
-    if (playing && time - lastSample >= .016) {
+    if (playing && time - lastSample >= .024) {
       analyser.getByteFrequencyData(bins);
-      const bass = bins.subarray(bassStart, bassEnd).reduce((sum, bin) => sum + bin, 0) / ((bassEnd - bassStart) * 255);
+      let sum = 0;
+      for (let i = bassStart; i < bassEnd; i++) sum += bins[i];
+      const bass = sum / ((bassEnd - bassStart) * 255);
       const rise = bass - previous;
-      const loud = bass > Math.max(.22, floor * 1.10) && rise > .015;
+      const loud = bass > Math.max(.26, floor * 1.18) && rise > .032;
       const elapsed = time - lastBeat;
-      if (loud && elapsed > .26) {
-        if (elapsed < 1.3 && lastBeat >= 0) {
-          intervals.push(elapsed > interval * 1.6 ? elapsed / 2 : elapsed);
+      // Enforce >= 0.42s spacing (~142 BPM ceiling) to ignore hi-hats & vocal transients
+      if (loud && elapsed > .42) {
+        if (elapsed < 1.35 && lastBeat >= 0) {
+          const norm = elapsed > interval * 1.65 ? elapsed / 2 : elapsed;
+          intervals.push(Math.max(.45, Math.min(.74, norm)));
           if (intervals.length > 8) intervals.shift();
           const sorted = intervals.slice().sort((a, b) => a - b);
-          interval += (sorted[Math.floor(sorted.length / 2)] - interval) * .36;
+          interval += (sorted[Math.floor(sorted.length / 2)] - interval) * .28;
         }
         beatCount++;
-        if (beatCount % 32 === 0) move = rise > .16 ? 'jump' : beatCount % 64 === 0 ? 'wave' : 'clap';
         lastBeat = time;
       }
       previous = bass;
-      floor += (bass - floor) * .035;
-      energy += (Math.min(1, bass * 1.13 + .19) - energy) * .18;
+      floor += (bass - floor) * .03;
+      // Smoothly blend real audio energy with song arrangement energy so crowd stays graceful
+      const targetEnergy = song.energy * 0.65 + Math.min(.92, bass * .85 + .18) * 0.35;
+      energy += (targetEnergy - energy) * .10;
       lastSample = time;
     }
     if (lastBeat < 0 || time - lastBeat > 2.8) {
-      return { beats: time * 2, phase: (time * 2) % 1, move, energy: playing ? energy : .19, cue: false, cueAmount: 0, jump: false };
+      return {
+        beats: song.beats,
+        phase: song.phase,
+        move: song.move,
+        energy: playing ? energy : .18,
+        cue: song.cue,
+        cueAmount: song.cueAmount,
+        jump: song.jump,
+      };
     }
     const phase = Math.min(1, Math.max(0, (time - lastBeat) / interval));
     const phrase = beatCount % 32;
-    const cue = playing && beatCount >= 32 && phrase < 4;
-    return { beats: beatCount + phase, phase, move, energy: playing ? energy : .19, cue,
-      cueAmount: Math.min(1, (phrase + phase) * 5 + .35, (4 - phrase - phase) * 1.6),
-      jump: cue && move === 'jump' && phrase === 0 && phase < .28 };
+    const hold = song.move === 'wave' ? 6 : 4;
+    const cue = playing && beatCount >= 16 && phrase < hold;
+    return {
+      beats: beatCount + phase,
+      phase,
+      move: song.move,
+      energy: playing ? energy : .18,
+      cue,
+      cueAmount: .76 * Math.min(1, (phrase + phase) * 4 + .28, (hold - phrase - phase) * 1.4),
+      jump: cue && song.move === 'jump' && phrase === 0 && phase < .24,
+    };
   };
 }

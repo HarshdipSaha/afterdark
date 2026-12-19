@@ -14,9 +14,9 @@ The `dist` folder is ready to serve as a static site, including at a GitHub Page
 
 ## Stage media
 
-The default source is [The Chainsmokers at Ultra Melbourne 2026](https://www.youtube.com/watch?v=A5ERobJaS_0), with the [official EDC Las Vegas set](https://www.youtube.com/watch?v=3AQ_Srbe1lQ) as a backup when the first embed rejects playback. The YouTube player controls its own branding. Choreography uses published [Ultra](https://whatstheid.com/mix/youtube/A5ERobJaS_0/the-chainsmokers-live-at-ultra-melbourne-2026) and [EDC](https://whatstheid.com/mix/youtube/3AQ_Srbe1lQ/the-chainsmokers-live-at-edc-las-vegas-2026-official-full-set) section markers and estimated live-mix tempos.
+The stage plays the full Ultra Melbourne 2026 recording as an MP4. GitHub Actions includes the recording in the Pages build from the `afterdark-media-v1` release asset. The smaller web encode keeps the full timeline, including the stage cues and chapter jumps.
 
-To use a video you have permission to host, put it at `public/performance.mp4` before building. For a hosted file, set `VITE_PERFORMANCE_URL` in `.env.local` before building. The host must allow cross-origin video and audio access from the site. Local and hosted MP4s play directly on the 3D screen with no playback controls. Crowd cues for those sources respond to audio onsets in the browser.
+For development, put a video you have permission to host at `public/performance.mp4`. To point the app at another hosted MP4, set `VITE_PERFORMANCE_URL` in `.env.local` before building. That host must allow cross-origin video and audio access from the site. The file plays on the 3D screen without playback controls, and the crowd responds to audio onsets in the browser.
 
 ## Credits
 

@@ -4,18 +4,21 @@ import '@fontsource/dm-sans/latin-400.css';
 import '@fontsource/dm-sans/latin-700.css';
 import {
   createIcons, ArrowLeft, ArrowUpRight, Maximize, Volume2, VolumeX, Mouse, Hand,
-  ChevronUp, ChevronLeft, ChevronDown, ChevronRight,
+  ChevronUp, ChevronLeft, ChevronDown, ChevronRight, Sparkles, PartyPopper, Disc3,
 } from 'lucide';
 import './style.css';
 import { createAudioRhythm, timedRhythm } from './show-rhythm.js';
+import { createPyroAudio } from './pyro-audio.js';
+import { SHOW_MOMENTS } from './stage-lyrics.js';
 
-createIcons({ icons: { ArrowLeft, ArrowUpRight, Maximize, Volume2, VolumeX, Mouse, Hand,
-  ChevronUp, ChevronLeft, ChevronDown, ChevronRight }, attrs: { 'aria-hidden': 'true' } });
+createIcons({
+  icons: {
+    ArrowLeft, ArrowUpRight, Maximize, Volume2, VolumeX, Mouse, Hand,
+    ChevronUp, ChevronLeft, ChevronDown, ChevronRight, Sparkles, PartyPopper, Disc3,
+  },
+  attrs: { 'aria-hidden': 'true' },
+});
 
-const recordings = [
-  { id: 'A5ERobJaS_0', title: 'The Chainsmokers live at Ultra Melbourne 2026' },
-  { id: '3AQ_Srbe1lQ', title: 'The Chainsmokers live at EDC Las Vegas 2026' },
-];
 const asset = name => new URL(`${import.meta.env.BASE_URL}${name}`, document.baseURI);
 const configuredVideo = import.meta.env.VITE_PERFORMANCE_URL;
 const localUrl = configuredVideo ? new URL(configuredVideo, document.baseURI) : asset('performance.mp4');
@@ -27,14 +30,16 @@ const screenFrame = $('.screen-frame');
 const screen = $('.screen-video');
 const status = $('.show-status');
 const resume = $('.resume');
-const external = $('.external');
 const enter = $('.enter');
+const momentsBar = $('.moments');
+const torchesButton = $('.torches');
 const moveButtons = [...document.querySelectorAll('[data-move]')];
 const fullscreenButtons = [...document.querySelectorAll('.fullscreen')];
 const crowdBed = new Audio(asset('crowd.mp3'));
 const crowdCheer = new Audio(asset('cheering.mp3'));
 crowdBed.loop = true;
 crowdBed.preload = crowdCheer.preload = 'auto';
+const pyroAudio = createPyroAudio();
 
 let arena;
 let arenaTask;
@@ -42,13 +47,6 @@ let active = false;
 let muted = false;
 let playing = false;
 let nativeVideo;
-let iframe;
-let player;
-let recording = 0;
-let recordingStarted = false;
-let apiTask;
-let playerReady = false;
-let delayedStatus;
 let crowdMix;
 let cheerMix;
 let audioContext;
@@ -56,28 +54,58 @@ let showAudio;
 let lastCheer = 0;
 let openingCheer = false;
 let atRail = false;
-let showTime = 0;
-let lastSample = 0;
 let run = 0;
 
-const venueSource = configuredVideo ? Promise.resolve(true) : fetch(localUrl, { method: 'HEAD' })
+const checkRecording = () => configuredVideo ? Promise.resolve(true) : fetch(localUrl, { method: 'HEAD' })
   .then(response => response.ok && response.headers.get('content-type')?.startsWith('video/mp4'))
   .catch(() => false);
+
+const momentButtons = SHOW_MOMENTS.map((moment, idx) => {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'moment-pill';
+  btn.textContent = moment.label;
+  btn.title = `Jump to ${moment.label} (${idx + 1})`;
+  btn.addEventListener('click', () => {
+    jumpToMoment(moment);
+    world.focus({ preventScroll: true });
+  });
+  momentsBar.append(btn);
+  return { moment, btn };
+});
+
+function setActiveMoment(time) {
+  let current = momentButtons[0];
+  for (const item of momentButtons) {
+    if (time >= item.moment.time - 2) current = item;
+  }
+  for (const item of momentButtons) {
+    item.btn.classList.toggle('is-active', item === current);
+  }
+}
+
+function jumpToMoment(moment) {
+  if (!active) return;
+  if (nativeVideo) {
+    nativeVideo.currentTime = moment.time;
+    if (nativeVideo.paused) nativeVideo.play().catch(() => {});
+  }
+  setActiveMoment(moment.time);
+  if (moment.id === 'closer' || moment.id === 'sjlt') {
+    arena?.triggerPyro({ shellsCount: 3, fountains: 2.5, cryo: 0.85, confetti: moment.id === 'sjlt' });
+  }
+}
 
 function note(message = '', action = '') {
   $('.status-message').textContent = message;
   status.hidden = !message;
   resume.hidden = action !== 'resume';
-  external.hidden = action !== 'external';
 }
 
-function musicClock(timestamp) {
-  if (nativeVideo || timestamp - lastSample > .24) {
-    showTime = nativeVideo?.currentTime ?? (playerReady ? player.getCurrentTime() : 0) ?? 0;
-    lastSample = timestamp;
-  }
-  const time = showTime + (playing && !nativeVideo ? Math.min(.25, timestamp - lastSample) : 0);
-  const rhythm = showAudio?.rhythm(time, playing) ?? timedRhythm(time, playing, recording === 1);
+function musicClock() {
+  const time = nativeVideo?.currentTime ?? 0;
+  setActiveMoment(time);
+  const rhythm = showAudio?.rhythm(time, playing) ?? timedRhythm(time, playing);
   return { time, playing, rhythm };
 }
 
@@ -86,6 +114,7 @@ function buildCrowdMix() {
   audioContext = new AudioContext();
   const master = audioContext.createGain();
   master.connect(audioContext.destination);
+  pyroAudio.connect(audioContext, master);
   function attach(audio, level) {
     const gain = audioContext.createGain();
     const pan = audioContext.createStereoPanner();
@@ -101,6 +130,7 @@ function setCrowdPosition(x, z, yaw) {
   if (playing && z < -.9 && !atRail) {
     atRail = true;
     cheer();
+    arena?.triggerPyro({ shellsCount: 2, fountains: 2.4, cryo: 0.75, confetti: false });
   }
   if (!crowdMix) return;
   const t = audioContext.currentTime;
@@ -137,27 +167,10 @@ function applyMute() {
   crowdBed.muted = crowdCheer.muted = muted;
   if (showAudio) showAudio.gain.gain.setTargetAtTime(muted ? 0 : 1, audioContext.currentTime, .07);
   else if (nativeVideo) nativeVideo.muted = muted;
-  if (playerReady) {
-    if (muted) player.mute();
-    else player.unMute();
-  }
-}
-
-function loadApi() {
-  if (window.YT?.Player) return Promise.resolve(window.YT);
-  if (!apiTask) apiTask = new Promise((resolve, reject) => {
-    window.onYouTubeIframeAPIReady = () => resolve(window.YT);
-    const script = document.createElement('script');
-    script.src = 'https://www.youtube.com/iframe_api';
-    script.onerror = () => { script.remove(); apiTask = null; reject(); };
-    document.head.append(script);
-  });
-  return apiTask;
 }
 
 function showPlaying() {
   playing = true;
-  clearTimeout(delayedStatus);
   note();
   if (!openingCheer) {
     openingCheer = true;
@@ -167,14 +180,11 @@ function showPlaying() {
 
 function showEnded() {
   playing = false;
-  playerReady = false;
-  player?.destroy();
-  player = null;
-  iframe = null;
   releaseNativeVideo();
   screen.replaceChildren();
   arena?.showStageLights();
-  note('End of the set');
+  arena?.triggerPyro({ shellsCount: 6, fountains: 4.5, cryo: 1.2, confetti: true });
+  note('End of the set ♥');
   cheer();
 }
 
@@ -223,7 +233,15 @@ function attachLocal(session) {
   }
   video.addEventListener('playing', () => { if (isCurrent()) showPlaying(); });
   video.addEventListener('ended', () => { if (isCurrent()) showEnded(); });
-  video.addEventListener('error', () => { if (isCurrent()) startYouTube(session); });
+  video.addEventListener('error', () => {
+    if (!isCurrent()) return;
+    playing = false;
+    releaseNativeVideo();
+    screen.replaceChildren();
+    arena?.setVideo(null);
+    arena?.showStageLights();
+    note('The stage recording could not play. Return to the lobby and try again.');
+  });
   video.addEventListener('pause', () => { if (isCurrent()) playing = false; });
   screen.replaceChildren(video);
   arena?.setVideo(video);
@@ -232,68 +250,18 @@ function attachLocal(session) {
   });
 }
 
-function startYouTube(session, index = 0) {
-  const source = recordings[index];
-  recording = index;
-  recordingStarted = false;
-  showTime = lastSample = 0;
-  arena?.setVideo(null);
-  releaseNativeVideo();
-  iframe = document.createElement('iframe');
-  iframe.title = source.title;
-  const params = new URLSearchParams({ autoplay: '1', playsinline: '1', controls: '0', disablekb: '1', enablejsapi: '1', origin: location.origin, rel: '0', fs: '0' });
-  iframe.src = `https://www.youtube.com/embed/${source.id}?${params}`;
-  iframe.allow = 'autoplay; encrypted-media; picture-in-picture';
-  iframe.referrerPolicy = 'strict-origin-when-cross-origin';
-  external.href = `https://www.youtube.com/watch?v=${source.id}`;
-  screen.replaceChildren(iframe);
-  delayedStatus = setTimeout(() => {
-    if (active && session === run && !playing) note('The recording is taking longer to load.', playerReady ? 'resume' : 'external');
-  }, 12500);
-  loadApi().then(YT => {
-    if (!active || session !== run) return;
-    player = new YT.Player(iframe, { events: {
-      onReady(event) {
-        if (run !== session || !active || index !== recording) return;
-        playerReady = true;
-        event.target.setVolume(85);
-        applyMute();
-        event.target.playVideo();
-      },
-      onStateChange({ data }) {
-        if (run !== session || !active || index !== recording) return;
-        if (data === 1) { recordingStarted = true; showPlaying(); }
-        else if (data === 2) { playing = false; note('Show paused', 'resume'); }
-        else if (data === 0) showEnded();
-      },
-      onAutoplayBlocked() {
-        if (run === session && index === recording && active && !playing) note('Ready when you are.', 'resume');
-      },
-      onError() {
-        if (run !== session || !active || index !== recording) return;
-        clearTimeout(delayedStatus);
-        playerReady = playing = false;
-        player?.destroy();
-        player = null;
-        iframe?.remove();
-        iframe = null;
-        if (!recordingStarted && recordings[index + 1]) {
-          note('Loading the EDC set…');
-          startYouTube(session, index + 1);
-        } else {
-          arena?.showStageLights();
-          note('The stage recording couldn’t load.', 'external');
-        }
-      },
-    } });
-  }).catch(() => {
-    if (run === session && active && !playing) note('Play on the stage screen, or open the recording.', 'external');
-  });
-}
-
 function loadArena() {
   arenaTask ??= import('./arena.js').then(async ({ mountArena }) => {
-    arena = await mountArena(world, screenFrame, musicClock, setCrowdPosition);
+    arena = await mountArena(
+      world,
+      screenFrame,
+      musicClock,
+      setCrowdPosition,
+      (type, pan, intensity) => {
+        if (type === 'burst') pyroAudio.playBurst(pan, intensity);
+        else if (type === 'cryo') pyroAudio.playCryo();
+      }
+    );
     venue.classList.remove('venue-fallback');
     world.classList.add('is-ready');
     if (nativeVideo) arena.setVideo(nativeVideo);
@@ -305,7 +273,6 @@ function loadArena() {
 async function enterShow() {
   if (active) return;
   const session = ++run;
-  recording = 0;
   openingCheer = atRail = false;
   lastCheer = 0;
   venue.hidden = false;
@@ -318,32 +285,39 @@ async function enterShow() {
     console.warn('3D venue unavailable.', error);
     venue.classList.add('venue-fallback');
   });
-  const [instance, hasLocalVideo] = await Promise.all([ready, venueSource]);
+  const [instance, hasLocalVideo] = await Promise.all([ready, checkRecording()]);
   if (!active || session !== run) return;
   instance?.setActive(true);
   if (hasLocalVideo) attachLocal(session);
-  else startYouTube(session);
+  else {
+    arena?.showStageLights();
+    note('The stage recording is unavailable.');
+  }
 }
 
 function leaveShow() {
   run++;
-  active = playing = playerReady = false;
-  clearTimeout(delayedStatus);
+  active = playing = false;
+  arena?.setLights(false);
+  arena?.resetPyro();
+  torchesButton.classList.remove('is-on');
+  torchesButton.setAttribute('aria-pressed', 'false');
   arena?.setActive(false);
   arena?.setVideo(null);
-  player?.destroy();
-  player = null;
   releaseNativeVideo();
-  iframe?.remove();
-  iframe = null;
   screen.replaceChildren();
   crowdBed.pause();
   crowdCheer.pause();
   for (const button of moveButtons) button.classList.remove('is-held');
-  showTime = lastSample = 0;
   venue.hidden = true;
   lobby.hidden = false;
   enter.focus();
+}
+
+function toggleTorchesUi() {
+  const on = arena?.toggleLights();
+  torchesButton.classList.toggle('is-on', Boolean(on));
+  torchesButton.setAttribute('aria-pressed', String(Boolean(on)));
 }
 
 function preloadArena() {
@@ -354,19 +328,30 @@ enter.addEventListener('focus', preloadArena, { once: true });
 enter.addEventListener('click', enterShow);
 $('.leave').addEventListener('click', leaveShow);
 $('.cheer').addEventListener('click', () => { cheer(); world.focus({ preventScroll: true }); });
-$('.mute').addEventListener('click', () => { muted = !muted; applyMute(); });
+$('.pyro').addEventListener('click', () => { arena?.triggerPyro(); world.focus({ preventScroll: true }); });
+$('.confetti').addEventListener('click', () => { arena?.triggerConfetti(); world.focus({ preventScroll: true }); });
+torchesButton.addEventListener('click', () => { toggleTorchesUi(); world.focus({ preventScroll: true }); });
+$('.mute').addEventListener('click', () => { muted = !muted; applyMute(); world.focus({ preventScroll: true }); });
 resume.addEventListener('click', () => {
   playCrowd();
   if (nativeVideo) nativeVideo.play().catch(() => {});
-  else if (playerReady) player.playVideo();
-  else { note('Play on the stage screen, or open the recording.', 'external'); }
   world.focus({ preventScroll: true });
 });
 window.addEventListener('keydown', event => {
   if (!active || !venue.contains(document.activeElement)) return;
+  const k = event.key.toLowerCase();
   if (event.code === 'Space' && !event.repeat && document.activeElement === world) {
     event.preventDefault();
     cheer();
+  } else if (k === 'p' && !event.repeat) {
+    arena?.triggerPyro();
+  } else if (k === 'c' && !event.repeat) {
+    arena?.triggerConfetti();
+  } else if (k === 'f' && !event.repeat) {
+    toggleTorchesUi();
+  } else if (/^[1-5]$/.test(k) && !event.repeat) {
+    const item = momentButtons[Number(k) - 1];
+    if (item) jumpToMoment(item.moment);
   } else if (event.key === 'Escape' && !document.fullscreenElement) {
     leaveShow();
   }
@@ -391,6 +376,7 @@ for (const button of fullscreenButtons) {
       if (document.fullscreenElement) await document.exitFullscreen();
       else await document.documentElement.requestFullscreen();
     } catch {}
+    world.focus({ preventScroll: true });
   });
 }
 document.addEventListener('fullscreenchange', () => {

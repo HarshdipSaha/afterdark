@@ -25,6 +25,14 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - name: Add the concert recording
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download afterdark-media-v1 \
+            --repo "$GITHUB_REPOSITORY" --pattern performance.mp4 --dir dist
+          test -s dist/performance.mp4
+          test "$(du -sb dist | cut -f1)" -lt 950000000
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
