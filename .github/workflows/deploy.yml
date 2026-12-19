@@ -24,15 +24,15 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build
-      - name: Add the concert recording
+      - name: Build with the hosted concert recording
         env:
-          GH_TOKEN: ${{ github.token }}
+          VITE_PERFORMANCE_URL: ${{ vars.AFTERDARK_MEDIA_URL }}
         run: |
-          gh release download afterdark-media-v1 \
-            --repo "$GITHUB_REPOSITORY" --pattern performance.mp4 --dir dist
-          test -s dist/performance.mp4
-          test "$(du -sb dist | cut -f1)" -lt 950000000
+          case "$VITE_PERFORMANCE_URL" in
+            https://*) ;;
+            *) echo 'Set the AFTERDARK_MEDIA_URL repository variable to the HTTPS MP4 URL.'; exit 1 ;;
+          esac
+          npm run build
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

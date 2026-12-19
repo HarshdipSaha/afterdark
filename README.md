@@ -14,7 +14,7 @@ The `dist` folder is ready to serve as a static site, including at a GitHub Page
 
 ## Stage media
 
-The stage plays the full Ultra Melbourne 2026 recording as an MP4. GitHub Actions includes the recording in the Pages build from the `afterdark-media-v1` release asset. The smaller web encode keeps the full timeline, including the stage cues and chapter jumps.
+The stage plays the full 1080p Ultra Melbourne 2026 recording. The original MP4 is stored in the `afterdark-media-v1` GitHub release and delivered by the Cloudflare Worker in `media-worker/`. The Worker streams the file with byte-range and CORS headers so the browser can seek to chapter markers and render the video as a WebGL texture. GitHub Actions builds the Pages site with the `AFTERDARK_MEDIA_URL` repository variable, which holds the public HTTPS URL of that endpoint.
 
 For development, put a video you have permission to host at `public/performance.mp4`. To point the app at another hosted MP4, set `VITE_PERFORMANCE_URL` in `.env.local` before building. That host must allow cross-origin video and audio access from the site. The file plays on the 3D screen without playback controls, and the crowd responds to audio onsets in the browser.
 
